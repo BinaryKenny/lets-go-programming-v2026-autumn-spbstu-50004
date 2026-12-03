@@ -18,16 +18,21 @@ type CustomFloat float64
 func (f *CustomFloat) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
 	var value string
 	if err := d.DecodeElement(&value, &start); err != nil {
-		return fmt.Errorf("failed to decode" + err.Error())
+		err = fmt.Errorf("failed to decode" + err.Error())
+
+		return err
 	}
 
 	value = strings.ReplaceAll(value, ",", ".")
 
 	result, err := strconv.ParseFloat(value, 64)
 	if err != nil {
-		return fmt.Errorf("failed to parse float value " + err.Error())
+		err = fmt.Errorf("failed to parse float value " + err.Error())
+
+		return err
 	}
 
 	*f = CustomFloat(result)
+
 	return nil
 }
