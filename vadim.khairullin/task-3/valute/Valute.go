@@ -8,8 +8,8 @@ import (
 )
 
 var (
-	ErrParseToFloat = errors.New("Failed to parse float value")
-	ErrDecode       = errors.New("Failed to decode value")
+	ErrParseToFloat = errors.New("failed to parse float value")
+	ErrDecode       = errors.New("failed to decode value")
 )
 
 type Valute struct {
