@@ -8,8 +8,8 @@ import (
 )
 
 var (
-	ErrorParseToFloat = errors.New("Failed to parse float value")
-	ErrorDecode       = errors.New("Failed to decode value")
+	ErrParseToFloat = errors.New("Failed to parse float value")
+	ErrDecode       = errors.New("Failed to decode value")
 )
 
 type Valute struct {
@@ -23,14 +23,14 @@ type CustomFloat float64
 func (f *CustomFloat) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
 	var value string
 	if err := d.DecodeElement(&value, &start); err != nil {
-		return ErrorDecode
+		return ErrDecode
 	}
 
 	value = strings.ReplaceAll(value, ",", ".")
 
 	result, err := strconv.ParseFloat(value, 64)
 	if err != nil {
-		return ErrorParseToFloat
+		return ErrParseToFloat
 	}
 
 	*f = CustomFloat(result)
