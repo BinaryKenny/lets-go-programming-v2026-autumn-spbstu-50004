@@ -2,9 +2,14 @@ package valute
 
 import (
 	"encoding/xml"
-	"fmt"
+	"errors"
 	"strconv"
 	"strings"
+)
+
+var (
+	ParseToFloatError = errors.New("Failed to parse float value")
+	DecodeError       = errors.New("Failed to decode value")
 )
 
 type Valute struct {
@@ -18,18 +23,14 @@ type CustomFloat float64
 func (f *CustomFloat) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
 	var value string
 	if err := d.DecodeElement(&value, &start); err != nil {
-		err = fmt.Errorf("failed to decode" + err.Error())
-
-		return err
+		return DecodeError
 	}
 
 	value = strings.ReplaceAll(value, ",", ".")
 
 	result, err := strconv.ParseFloat(value, 64)
 	if err != nil {
-		err = fmt.Errorf("failed to parse float value " + err.Error())
-
-		return err
+		return ParseToFloatError
 	}
 
 	*f = CustomFloat(result)
