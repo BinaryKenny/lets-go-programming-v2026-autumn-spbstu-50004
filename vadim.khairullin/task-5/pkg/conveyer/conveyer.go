@@ -18,6 +18,18 @@ type Conveyer struct {
 	handlers []handler
 }
 
+func (c *Conveyer) getOrCreateChan(name string) chan string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	ch, ok := c.channels[name]
+	if !ok {
+		ch = make(chan string, c.size)
+		c.channels[name] = ch
+	}
+	return ch
+}
+
 func New(size int) *Conveyer {
 	return &Conveyer{
 		size:     size,
