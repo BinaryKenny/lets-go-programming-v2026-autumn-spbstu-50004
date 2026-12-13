@@ -47,6 +47,7 @@ func (c *Conveyer) RegisterDecorator(
 	output string,
 ) {
 	inp := c.getOrCreateChan(input)
+
 	out := c.getOrCreateChan(output)
 
 	c.handlers = append(c.handlers, func(ctx context.Context) error {
@@ -98,19 +99,21 @@ func (c *Conveyer) Run(ctx context.Context) error {
 		errResult error
 	)
 
+	checkError := func(h handler) {
+		defer waitGroup.Done()
+
+		if err := h(ctx); err != nil {
+			once.Do(func() {
+				errResult = err
+
+				cancel()
+			})
+		}
+	}
+
 	for _, hand := range c.handlers {
 		waitGroup.Add(1)
-		go func(h handler) {
-			defer waitGroup.Done()
-
-			if err := h(ctx); err != nil {
-				once.Do(func() {
-					errResult = err
-
-					cancel()
-				})
-			}
-		}(hand)
+		go checkError(hand)
 	}
 
 	waitGroup.Wait()

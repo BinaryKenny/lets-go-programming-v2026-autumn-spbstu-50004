@@ -11,14 +11,14 @@ func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan stri
 
 	for _, inp := range inputs {
 		waitGroup.Add(1)
-		go func(in chan string) {
+		go func(inp chan string) {
 			defer waitGroup.Done()
+
 			for {
 				select {
 				case <-ctx.Done():
 					return
-				case data, open := <-in:
-
+				case data, open := <-inp:
 					if !open {
 						return
 					}
