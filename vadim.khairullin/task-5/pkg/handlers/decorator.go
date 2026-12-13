@@ -14,7 +14,6 @@ func PrefixDecoratorFunc(ctx context.Context, input chan string, output chan str
 	for {
 		select {
 		case <-ctx.Done():
-
 			return nil
 		case data, open := <-input:
 			if !open {
