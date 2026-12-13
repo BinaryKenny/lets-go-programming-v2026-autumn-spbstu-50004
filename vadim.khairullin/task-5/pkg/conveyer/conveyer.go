@@ -17,3 +17,10 @@ type Conveyer struct {
 	channels map[string]chan string
 	handlers []handler
 }
+
+func New(size int) *Conveyer {
+	return &Conveyer{
+		size:     size,
+		channels: make(map[string]chan string),
+	}
+}
