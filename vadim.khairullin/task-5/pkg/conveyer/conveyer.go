@@ -125,12 +125,13 @@ func (c *Conveyer) Send(input string, data string) error {
 	c.mu.RLock()
 
 	ch, ok := c.channels[input]
+	c.mu.RUnlock()
+
 	if !ok {
 
 		return errors.New(errChanNotFound)
 	}
 
-	c.mu.RUnlock()
 	ch <- data
 
 	return nil
