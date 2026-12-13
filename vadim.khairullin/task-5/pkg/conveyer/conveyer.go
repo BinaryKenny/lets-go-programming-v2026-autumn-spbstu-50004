@@ -85,3 +85,37 @@ func (c *Conveyer) RegisterMultiplexer(
 		return fn(ctx, ins, out)
 	})
 }
+
+func (c *Conveyer) Run(ctx context.Context) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	var (
+		wg        sync.WaitGroup
+		once      sync.Once
+		errResult error
+	)
+
+	for _, hand := range c.handlers {
+		wg.Add(1)
+		go func(h handler) {
+			defer wg.Done()
+
+			if err := h(ctx); err != nil {
+				once.Do(func() {
+					errResult = err
+					cancel()
+				})
+			}
+		}(hand)
+	}
+
+	wg.Wait()
+	c.mu.Lock()
+	for _, ch := range c.channels {
+		close(ch)
+	}
+	c.mu.Unlock()
+
+	return errResult
+}
