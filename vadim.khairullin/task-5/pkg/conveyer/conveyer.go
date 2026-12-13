@@ -2,6 +2,7 @@ package conveyer
 
 import (
 	"context"
+	"errors"
 	"sync"
 )
 
@@ -53,7 +54,7 @@ func (c *Conveyer) RegisterDecorator(
 }
 
 func (c *Conveyer) RegisterSeparator(
-	fn func(ctx context.Context, input chan string, outputs []chan string) error,
+	function func(ctx context.Context, input chan string, outputs []chan string) error,
 	input string,
 	outputs []string,
 ) {
@@ -65,12 +66,12 @@ func (c *Conveyer) RegisterSeparator(
 
 	c.handlers = append(c.handlers, func(ctx context.Context) error {
 
-		return fn(ctx, in, outs)
+		return function(ctx, in, outs)
 	})
 }
 
 func (c *Conveyer) RegisterMultiplexer(
-	fn func(ctx context.Context, inputs []chan string, output chan string) error,
+	function func(ctx context.Context, inputs []chan string, output chan string) error,
 	inputs []string,
 	output string,
 ) {
@@ -82,7 +83,7 @@ func (c *Conveyer) RegisterMultiplexer(
 
 	c.handlers = append(c.handlers, func(ctx context.Context) error {
 
-		return fn(ctx, ins, out)
+		return function(ctx, ins, out)
 	})
 }
 
@@ -118,4 +119,38 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	c.mu.Unlock()
 
 	return errResult
+}
+
+func (c *Conveyer) Send(input string, data string) error {
+	c.mu.RLock()
+
+	ch, ok := c.channels[input]
+	if !ok {
+
+		return errors.New(errChanNotFound)
+	}
+
+	c.mu.RUnlock()
+	ch <- data
+
+	return nil
+}
+
+func (c *Conveyer) Recv(output string) (string, error) {
+	c.mu.RLock()
+	ch, ok := c.channels[output]
+	c.mu.RUnlock()
+
+	if !ok {
+
+		return "", errors.New(errChanNotFound)
+	}
+
+	data, ok := <-ch
+	if !ok {
+
+		return undefined, nil
+	}
+
+	return data, nil
 }
