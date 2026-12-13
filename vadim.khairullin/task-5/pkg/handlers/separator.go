@@ -14,6 +14,7 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 
 			return nil
 		case data, ok := <-input:
+
 			if !ok {
 
 				return nil
