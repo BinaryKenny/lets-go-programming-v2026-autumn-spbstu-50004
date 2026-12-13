@@ -8,15 +8,14 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 		return nil
 	}
 	count := 0
+
 	for {
 		select {
 		case <-ctx.Done():
-
 			return nil
-		case data, ok := <-input:
+		case data, open := <-input:
 
-			if !ok {
-
+			if !open {
 				return nil
 			}
 			out := outputs[count%len(outputs)]
@@ -24,7 +23,6 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 			select {
 			case out <- data:
 			case <-ctx.Done():
-
 				return nil
 			}
 		}

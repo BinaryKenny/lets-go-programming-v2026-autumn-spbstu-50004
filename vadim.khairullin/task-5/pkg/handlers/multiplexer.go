@@ -7,21 +7,19 @@ import (
 )
 
 func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan string) error {
-	var wg sync.WaitGroup
+	var waitGroup sync.WaitGroup
 
-	for _, in := range inputs {
-		wg.Add(1)
+	for _, inp := range inputs {
+		waitGroup.Add(1)
 		go func(in chan string) {
-			defer wg.Done()
+			defer waitGroup.Done()
 			for {
 				select {
 				case <-ctx.Done():
-
 					return
-				case data, ok := <-in:
+				case data, open := <-in:
 
-					if !ok {
-
+					if !open {
 						return
 					}
 
@@ -31,14 +29,14 @@ func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan stri
 					select {
 					case output <- data:
 					case <-ctx.Done():
-
 						return
 					}
 				}
 			}
-		}(in)
+		}(inp)
 	}
 
-	wg.Wait()
+	waitGroup.Wait()
+
 	return nil
 }
