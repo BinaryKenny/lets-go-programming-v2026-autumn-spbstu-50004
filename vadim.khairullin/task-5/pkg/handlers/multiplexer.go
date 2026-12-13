@@ -11,7 +11,7 @@ func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan stri
 
 	for _, inp := range inputs {
 		waitGroup.Add(1)
-		go func(inp chan string) {
+		toOutput := func(inp chan string) {
 			defer waitGroup.Done()
 
 			for {
@@ -33,7 +33,8 @@ func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan stri
 					}
 				}
 			}
-		}(inp)
+		}
+		go toOutput(inp)
 	}
 
 	waitGroup.Wait()
