@@ -102,6 +102,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 
 	for _, hand := range c.handlers {
 		waitGroup.Add(1)
+
 		errorCheck := func(h handler) {
 			defer waitGroup.Done()
 
