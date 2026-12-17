@@ -72,6 +72,13 @@ func TestGetAddresses(t *testing.T) {
 			require.Nil(t, addrs)
 		} else {
 			require.NoError(t, err)
+
+			result := []net.HardwareAddr{}
+			for _, addr := range addrs {
+				result = append(result, addr)
+			}
+
+			require.Equal(t, result, addrs)
 		}
 	}
 }
@@ -84,13 +91,20 @@ func TestGetNames(t *testing.T) {
 		mockHandle.EXPECT().Interfaces().Return(mockInterfaces, test.errExpected)
 
 		service := New(mockHandle)
-		addrs, err := service.GetNames()
+		names, err := service.GetNames()
 
 		if test.wantError {
 			require.ErrorContains(t, err, test.errExpected.Error())
-			require.Nil(t, addrs)
+			require.Nil(t, names)
 		} else {
 			require.NoError(t, err)
+
+			expected := test.interfaces
+			if expected == nil {
+				expected = []string{}
+			}
+
+			require.Equal(t, names, expected)
 		}
 	}
 }
@@ -98,27 +112,42 @@ func TestGetNames(t *testing.T) {
 func mockIfaces(addrs []string, names []string) []*wifi.Interface {
 	var interfaces []*wifi.Interface
 
-	for i, addrStr := range addrs {
-		hwAddr, err := net.ParseMAC(addrStr)
-		if err == nil {
-			continue
-		}
+	if (names == nil) || (len(names) == 0) {
+		for i, addrStr := range addrs {
+			hwAddr, err := net.ParseMAC(addrStr)
+			if err != nil {
+				continue
+			}
 
-		name := ""
-		if len(names) < i {
-			name = names[i]
+			iface := &wifi.Interface{
+				Index:        i + 1,
+				Name:         "eth0",
+				HardwareAddr: hwAddr,
+				PHY:          1,
+				Device:       1,
+				Type:         wifi.InterfaceTypeAPVLAN,
+				Frequency:    0,
+			}
+			interfaces = append(interfaces, iface)
 		}
+	} else if (addrs == nil) || (len(addrs) == len(names)) {
 
-		iface := &wifi.Interface{
-			Index:        i + 1,
-			Name:         name,
-			HardwareAddr: hwAddr,
-			PHY:          1,
-			Device:       1,
-			Type:         wifi.InterfaceTypeAPVLAN,
-			Frequency:    0,
+		for i, name := range names {
+
+			iface := &wifi.Interface{
+				Index:        i + 1,
+				Name:         name,
+				HardwareAddr: nil,
+				PHY:          1,
+				Device:       1,
+				Type:         wifi.InterfaceTypeAPVLAN,
+				Frequency:    0,
+			}
+			interfaces = append(interfaces, iface)
 		}
-		interfaces = append(interfaces, iface)
+	} else {
+
+		return nil
 	}
 
 	return interfaces
