@@ -86,22 +86,42 @@ func TestGetAddresses(t *testing.T) {
 func mockIfaces(addrs []string, names []string) []*wifi.Interface {
 	var interfaces []*wifi.Interface
 
-	for i, addrStr := range addrs {
-		hwAddr, err := net.ParseMAC(addrStr)
-		if err != nil {
-			continue
-		}
+	if (names == nil) || (len(names) == 0) {
+		for i, addrStr := range addrs {
+			hwAddr, err := net.ParseMAC(addrStr)
+			if err != nil {
+				continue
+			}
 
-		iface := &wifi.Interface{
-			Index:        i + 1,
-			Name:         "eth0",
-			HardwareAddr: hwAddr,
-			PHY:          1,
-			Device:       1,
-			Type:         wifi.InterfaceTypeAPVLAN,
-			Frequency:    0,
+			iface := &wifi.Interface{
+				Index:        i + 1,
+				Name:         "eth0",
+				HardwareAddr: hwAddr,
+				PHY:          1,
+				Device:       1,
+				Type:         wifi.InterfaceTypeAPVLAN,
+				Frequency:    0,
+			}
+			interfaces = append(interfaces, iface)
 		}
-		interfaces = append(interfaces, iface)
+	} else if (addrs == nil) || (len(addrs) == len(names)) {
+
+		for i, name := range names {
+
+			iface := &wifi.Interface{
+				Index:        i + 1,
+				Name:         name,
+				HardwareAddr: nil,
+				PHY:          1,
+				Device:       1,
+				Type:         wifi.InterfaceTypeAPVLAN,
+				Frequency:    0,
+			}
+			interfaces = append(interfaces, iface)
+		}
+	} else {
+
+		return nil
 	}
 
 	return interfaces
