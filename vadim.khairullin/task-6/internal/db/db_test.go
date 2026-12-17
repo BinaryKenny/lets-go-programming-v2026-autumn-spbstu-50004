@@ -8,58 +8,83 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var errForTests = errors.New("test error")
+var errTest = errors.New("test error")
 
-type RowTestDb struct {
-	names       []string
-	errExpected error
+type testCase struct {
+	name        string
+	rows        *sqlmock.Rows
+	queryErr    error
+	want        []string
+	wantErr     error
+	wantErrText string
 }
 
-var testTable = []RowTestDb{
-	{names: []string{"Ivan", "Sanya"}},
-	{names: nil, errExpected: errForTests},
-	{names: nil, errExpected: nil},
-}
-
-func TestGetName(t *testing.T) {
-	mockDb, mock, err := sqlmock.New()
-	if err != nil {
-		t.Fatalf("an error '%s' was not expected when opening a stub database connection", err)
-	}
-
-	dbService := New(mockDb)
-	defer mockDb.Close()
-
-	for i, row := range testTable {
-		mock.ExpectQuery("SELECT name FROM users").
-			WillReturnRows(mockDbRows(row.names)).
-			WillReturnError(row.errExpected)
-
-		names, err := dbService.GetNames()
-
-		if row.errExpected != nil {
-			require.ErrorIs(t, err, row.errExpected, "row: %d, expected error: %w,"+
-				" actual error: %w", i, row.errExpected, err)
-			require.Nil(t, names, "row: %d, names must be nil", i)
-			continue
-		}
-
-		require.Nil(t, err, "row: %d, errors must be nil", i)
-		require.Equal(t, row.names, names, "row: %d, expected names:"+
-			" %s, actual names: %s", i, row.names, names)
-	}
-
-	err = mock.ExpectationsWereMet()
-	if err != nil {
-		t.Errorf("there were unfulfilled expectations: %s", err)
+func newCases() []testCase {
+	return []testCase{
+		{
+			name: "success",
+			rows: sqlmock.NewRows([]string{"name"}).AddRow("Ivan").AddRow("Sanya"),
+			want: []string{"Ivan", "Sanya"},
+		},
+		{
+			name: "empty result",
+			rows: sqlmock.NewRows([]string{"name"}),
+			want: nil,
+		},
+		{
+			name:        "query error",
+			queryErr:    errTest,
+			wantErr:     errTest,
+			wantErrText: "db query",
+		},
+		{
+			name:        "scan error on NULL",
+			rows:        sqlmock.NewRows([]string{"name"}).AddRow(nil),
+			wantErrText: "rows scanning",
+		},
+		{
+			name: "rows error on second row",
+			rows: sqlmock.NewRows([]string{"name"}).
+				AddRow("Ivan").
+				AddRow("Sanya").
+				RowError(1, errTest),
+			wantErr:     errTest,
+			wantErrText: "rows error",
+		},
 	}
 }
 
-func mockDbRows(names []string) *sqlmock.Rows {
-	rows := sqlmock.NewRows([]string{"name"})
-	for _, name := range names {
-		rows.AddRow(name)
-	}
+func runCases(t *testing.T, query string, call func(DBService) ([]string, error)) {
 
-	return rows
+	for _, testCase := range newCases() {
+		t.Run(testCase.name, func(t *testing.T) {
+			mockDB, mock, err := sqlmock.New()
+			require.NoError(t, err)
+
+			defer func() { _ = mockDB.Close() }()
+
+			expect := mock.ExpectQuery(query)
+			if testCase.queryErr != nil {
+				expect.WillReturnError(testCase.queryErr)
+			} else {
+				expect.WillReturnRows(testCase.rows)
+			}
+
+			got, err := call(New(mockDB))
+
+			if testCase.wantErrText == "" {
+				require.NoError(t, err)
+				require.Equal(t, testCase.want, got)
+			} else {
+				require.ErrorContains(t, err, testCase.wantErrText)
+				require.Nil(t, got)
+
+				if testCase.wantErr != nil {
+					require.ErrorIs(t, err, testCase.wantErr)
+				}
+			}
+
+			require.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
 }
