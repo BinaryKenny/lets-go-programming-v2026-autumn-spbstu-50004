@@ -2,8 +2,10 @@ package db
 
 import (
 	"errors"
+	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/stretchr/testify/require"
 )
 
 var errTest = errors.New("test error")
@@ -48,4 +50,47 @@ func newCases() []testCase {
 			wantErrText: "rows error",
 		},
 	}
+}
+
+func runCases(t *testing.T, query string, call func(DBService) ([]string, error)) {
+
+	for _, testCase := range newCases() {
+		t.Run(testCase.name, func(t *testing.T) {
+			mockDB, mock, err := sqlmock.New()
+			require.NoError(t, err)
+
+			defer func() { _ = mockDB.Close() }()
+
+			expect := mock.ExpectQuery(query)
+			if testCase.queryErr != nil {
+				expect.WillReturnError(testCase.queryErr)
+			} else {
+				expect.WillReturnRows(testCase.rows)
+			}
+
+			got, err := call(New(mockDB))
+
+			if testCase.wantErrText == "" {
+				require.NoError(t, err)
+				require.Equal(t, testCase.want, got)
+			} else {
+				require.ErrorContains(t, err, testCase.wantErrText)
+				require.Nil(t, got)
+
+				if testCase.wantErr != nil {
+					require.ErrorIs(t, err, testCase.wantErr)
+				}
+			}
+
+			require.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
+}
+
+func TestGetNames(t *testing.T) {
+	runCases(t, "SELECT name FROM users", DBService.GetNames)
+}
+
+func TestGetUniqueNames(t *testing.T) {
+	runCases(t, "SELECT DISTINCT name FROM users", DBService.GetUniqueNames)
 }
