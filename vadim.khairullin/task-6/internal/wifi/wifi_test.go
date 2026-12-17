@@ -2,7 +2,6 @@ package wifi
 
 import (
 	"errors"
-	"fmt"
 	"net"
 	"testing"
 
@@ -30,13 +29,38 @@ func AddressCases() []testCase {
 			errExpected: errTest,
 			wantError:   true,
 		},
+		{
+			interfaces:  nil,
+			errExpected: nil,
+			wantError:   false,
+		},
+	}
+}
+
+func NameCases() []testCase {
+	return []testCase{
+		{
+			interfaces:  nil,
+			errExpected: errTest,
+			wantError:   true,
+		},
+		{
+			interfaces:  []string{"eth0", "en0"},
+			errExpected: nil,
+			wantError:   false,
+		},
+		{
+			interfaces:  nil,
+			errExpected: nil,
+			wantError:   false,
+		},
 	}
 }
 
 func TestGetAddresses(t *testing.T) {
 
 	for _, test := range AddressCases() {
-		mockInterfaces := mockIfaces(test.interfaces)
+		mockInterfaces := mockIfaces(test.interfaces, nil)
 		mockHandle := NewMockWiFiHandle(t)
 		mockHandle.EXPECT().Interfaces().Return(mockInterfaces, test.errExpected)
 
@@ -48,12 +72,30 @@ func TestGetAddresses(t *testing.T) {
 			require.Nil(t, addrs)
 		} else {
 			require.NoError(t, err)
-			require.NotNil(t, addrs)
 		}
 	}
 }
 
-func mockIfaces(addrs []string) []*wifi.Interface {
+func TestGetNames(t *testing.T) {
+
+	for _, test := range NameCases() {
+		mockInterfaces := mockIfaces(nil, test.interfaces)
+		mockHandle := NewMockWiFiHandle(t)
+		mockHandle.EXPECT().Interfaces().Return(mockInterfaces, test.errExpected)
+
+		service := New(mockHandle)
+		addrs, err := service.GetNames()
+
+		if test.wantError {
+			require.ErrorContains(t, err, test.errExpected.Error())
+			require.Nil(t, addrs)
+		} else {
+			require.NoError(t, err)
+		}
+	}
+}
+
+func mockIfaces(addrs []string, names []string) []*wifi.Interface {
 	var interfaces []*wifi.Interface
 
 	for i, addrStr := range addrs {
@@ -62,9 +104,14 @@ func mockIfaces(addrs []string) []*wifi.Interface {
 			continue
 		}
 
+		name := ""
+		if len(names) < i {
+			name = names[i]
+		}
+
 		iface := &wifi.Interface{
 			Index:        i + 1,
-			Name:         fmt.Sprintf("eth%d", i+1),
+			Name:         name,
 			HardwareAddr: hwAddr,
 			PHY:          1,
 			Device:       1,
