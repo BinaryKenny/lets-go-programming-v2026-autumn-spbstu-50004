@@ -57,6 +57,32 @@ func NameCases() []testCase {
 	}
 }
 
+func TestGetNames(t *testing.T) {
+
+	for _, test := range NameCases() {
+		mockInterfaces := mockIfaces(nil, test.interfaces)
+		mockHandle := NewMockWiFiHandle(t)
+		mockHandle.EXPECT().Interfaces().Return(mockInterfaces, test.errExpected)
+
+		service := New(mockHandle)
+		names, err := service.GetNames()
+
+		if test.wantError {
+			require.ErrorContains(t, err, test.errExpected.Error())
+			require.Nil(t, names)
+		} else {
+			require.NoError(t, err)
+
+			expected := test.interfaces
+			if expected == nil {
+				expected = []string{}
+			}
+
+			require.Equal(t, names, expected)
+		}
+	}
+}
+
 func TestGetAddresses(t *testing.T) {
 
 	for _, test := range AddressCases() {
