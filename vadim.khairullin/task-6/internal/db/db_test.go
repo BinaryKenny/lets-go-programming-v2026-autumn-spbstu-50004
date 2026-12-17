@@ -88,3 +88,11 @@ func runCases(t *testing.T, query string, call func(DBService) ([]string, error)
 		})
 	}
 }
+
+func TestGetNames(t *testing.T) {
+	runCases(t, "SELECT name FROM users", DBService.GetNames)
+}
+
+func TestGetUniqueNames(t *testing.T) {
+	runCases(t, "SELECT DISTINCT name FROM users", DBService.GetUniqueNames)
+}
