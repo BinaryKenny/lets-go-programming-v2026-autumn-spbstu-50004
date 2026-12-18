@@ -59,6 +59,7 @@ func NameCases() []testCase {
 }
 
 func TestGetNames(t *testing.T) {
+	t.Parallel()
 
 	for _, test := range NameCases() {
 		mockInterfaces := mockIfacesNames(test.interfaces)
@@ -85,6 +86,7 @@ func TestGetNames(t *testing.T) {
 }
 
 func TestGetAddresses(t *testing.T) {
+	t.Parallel()
 
 	for _, test := range AddressCases() {
 		mockInterfaces := mockIfacesAddrs(test.interfaces)
@@ -101,9 +103,7 @@ func TestGetAddresses(t *testing.T) {
 			require.NoError(t, err)
 
 			expected := []net.HardwareAddr{}
-			for _, addr := range addrs {
-				expected = append(expected, addr)
-			}
+			expected = append(expected, addrs...)
 
 			require.Equal(t, expected, addrs)
 		}
@@ -111,7 +111,7 @@ func TestGetAddresses(t *testing.T) {
 }
 
 func mockIfacesAddrs(addrs []string) []*mdwifi.Interface {
-	var interfaces []*mdwifi.Interface
+	interfaces := make([]*mdwifi.Interface, 0, len(addrs))
 
 	for i, addrStr := range addrs {
 		hwAddr, err := net.ParseMAC(addrStr)
@@ -136,10 +136,9 @@ func mockIfacesAddrs(addrs []string) []*mdwifi.Interface {
 }
 
 func mockIfacesNames(names []string) []*mdwifi.Interface {
-	var interfaces []*mdwifi.Interface
+	interfaces := make([]*mdwifi.Interface, 0, len(names))
 
 	for i, name := range names {
-
 		iface := &mdwifi.Interface{
 			Index:        i + 1,
 			Name:         name,
