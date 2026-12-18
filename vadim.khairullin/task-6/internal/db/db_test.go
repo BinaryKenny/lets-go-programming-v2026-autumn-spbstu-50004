@@ -59,6 +59,7 @@ func runCases(t *testing.T, query string, call func(db.DBService) ([]string, err
 	for _, testCase := range newCases() {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
+
 			mockDB, mock, err := sqlmock.New()
 			require.NoError(t, err)
 
