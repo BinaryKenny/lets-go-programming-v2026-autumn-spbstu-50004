@@ -1,11 +1,12 @@
-package wifi
+package wifi_test
 
 import (
 	"errors"
 	"net"
 	"testing"
 
-	"github.com/mdlayher/wifi"
+	"github.com/BinaryKenny/task-6/internal/wifi"
+	mdwifi "github.com/mdlayher/wifi"
 	"github.com/stretchr/testify/require"
 )
 
@@ -60,11 +61,11 @@ func NameCases() []testCase {
 func TestGetNames(t *testing.T) {
 
 	for _, test := range NameCases() {
-		mockInterfaces := mockIfaces(nil, test.interfaces)
+		mockInterfaces := mockIfacesNames(test.interfaces)
 		mockHandle := NewMockWiFiHandle(t)
 		mockHandle.EXPECT().Interfaces().Return(mockInterfaces, test.errExpected)
 
-		service := New(mockHandle)
+		service := wifi.New(mockHandle)
 		names, err := service.GetNames()
 
 		if test.wantError {
@@ -78,7 +79,7 @@ func TestGetNames(t *testing.T) {
 				expected = []string{}
 			}
 
-			require.Equal(t, names, expected)
+			require.Equal(t, expected, names)
 		}
 	}
 }
@@ -86,11 +87,11 @@ func TestGetNames(t *testing.T) {
 func TestGetAddresses(t *testing.T) {
 
 	for _, test := range AddressCases() {
-		mockInterfaces := mockIfaces(test.interfaces, nil)
+		mockInterfaces := mockIfacesAddrs(test.interfaces)
 		mockHandle := NewMockWiFiHandle(t)
 		mockHandle.EXPECT().Interfaces().Return(mockInterfaces, test.errExpected)
 
-		service := New(mockHandle)
+		service := wifi.New(mockHandle)
 		addrs, err := service.GetAddresses()
 
 		if test.wantError {
@@ -99,55 +100,57 @@ func TestGetAddresses(t *testing.T) {
 		} else {
 			require.NoError(t, err)
 
-			result := []net.HardwareAddr{}
+			expected := []net.HardwareAddr{}
 			for _, addr := range addrs {
-				result = append(result, addr)
+				expected = append(expected, addr)
 			}
 
-			require.Equal(t, result, addrs)
+			require.Equal(t, expected, addrs)
 		}
 	}
 }
 
-func mockIfaces(addrs []string, names []string) []*wifi.Interface {
-	var interfaces []*wifi.Interface
+func mockIfacesAddrs(addrs []string) []*mdwifi.Interface {
+	var interfaces []*mdwifi.Interface
 
-	if (names == nil) || (len(names) == 0) {
-		for i, addrStr := range addrs {
-			hwAddr, err := net.ParseMAC(addrStr)
-			if err != nil {
-				continue
-			}
-
-			iface := &wifi.Interface{
-				Index:        i + 1,
-				Name:         "eth0",
-				HardwareAddr: hwAddr,
-				PHY:          1,
-				Device:       1,
-				Type:         wifi.InterfaceTypeAPVLAN,
-				Frequency:    0,
-			}
-			interfaces = append(interfaces, iface)
+	for i, addrStr := range addrs {
+		hwAddr, err := net.ParseMAC(addrStr)
+		if err != nil {
+			continue
 		}
-	} else if (addrs == nil) || (len(addrs) == len(names)) {
 
-		for i, name := range names {
-
-			iface := &wifi.Interface{
-				Index:        i + 1,
-				Name:         name,
-				HardwareAddr: nil,
-				PHY:          1,
-				Device:       1,
-				Type:         wifi.InterfaceTypeAPVLAN,
-				Frequency:    0,
-			}
-			interfaces = append(interfaces, iface)
+		iface := &mdwifi.Interface{
+			Index:        i + 1,
+			Name:         "eth0",
+			HardwareAddr: hwAddr,
+			PHY:          1,
+			Device:       1,
+			Type:         mdwifi.InterfaceTypeAPVLAN,
+			Frequency:    0,
 		}
-	} else {
 
-		return nil
+		interfaces = append(interfaces, iface)
+	}
+
+	return interfaces
+}
+
+func mockIfacesNames(names []string) []*mdwifi.Interface {
+	var interfaces []*mdwifi.Interface
+
+	for i, name := range names {
+
+		iface := &mdwifi.Interface{
+			Index:        i + 1,
+			Name:         name,
+			HardwareAddr: nil,
+			PHY:          1,
+			Device:       1,
+			Type:         mdwifi.InterfaceTypeAPVLAN,
+			Frequency:    0,
+		}
+
+		interfaces = append(interfaces, iface)
 	}
 
 	return interfaces

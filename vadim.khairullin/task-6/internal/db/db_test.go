@@ -1,9 +1,10 @@
-package db
+package db_test
 
 import (
 	"errors"
 	"testing"
 
+	"github.com/BinaryKenny/task-6/internal/db"
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/require"
 )
@@ -52,7 +53,8 @@ func newCases() []testCase {
 	}
 }
 
-func runCases(t *testing.T, query string, call func(DBService) ([]string, error)) {
+func runCases(t *testing.T, query string, call func(db.DBService) ([]string, error)) {
+	t.Helper()
 
 	for _, testCase := range newCases() {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -68,7 +70,7 @@ func runCases(t *testing.T, query string, call func(DBService) ([]string, error)
 				expect.WillReturnRows(testCase.rows)
 			}
 
-			got, err := call(New(mockDB))
+			got, err := call(db.New(mockDB))
 
 			if testCase.wantErrText == "" {
 				require.NoError(t, err)
@@ -88,9 +90,13 @@ func runCases(t *testing.T, query string, call func(DBService) ([]string, error)
 }
 
 func TestGetNames(t *testing.T) {
-	runCases(t, "SELECT name FROM users", DBService.GetNames)
+	t.Parallel()
+
+	runCases(t, "SELECT name FROM users", db.DBService.GetNames)
 }
 
 func TestGetUniqueNames(t *testing.T) {
-	runCases(t, "SELECT DISTINCT name FROM users", DBService.GetUniqueNames)
+	t.Parallel()
+
+	runCases(t, "SELECT DISTINCT name FROM users", db.DBService.GetUniqueNames)
 }
