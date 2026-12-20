@@ -6,7 +6,10 @@ import (
 	"sync"
 )
 
-var errChanNotFound = errors.New("chan not found")
+var (
+	errChanNotFound = errors.New("chan not found")
+	errStop         = errors.New("stopped chan")
+)
 
 const undefined = "undefined"
 
@@ -50,9 +53,11 @@ func (c *Conveyer) RegisterDecorator(
 
 	out := c.getOrCreateChan(output)
 
+	c.mutex.Lock()
 	c.handlers = append(c.handlers, func(ctx context.Context) error {
 		return function(ctx, inp, out)
 	})
+	c.mutex.Unlock()
 }
 
 func (c *Conveyer) RegisterSeparator(
@@ -67,9 +72,11 @@ func (c *Conveyer) RegisterSeparator(
 		outs = append(outs, c.getOrCreateChan(name))
 	}
 
+	c.mutex.Lock()
 	c.handlers = append(c.handlers, func(ctx context.Context) error {
 		return function(ctx, inp, outs)
 	})
+	c.mutex.Unlock()
 }
 
 func (c *Conveyer) RegisterMultiplexer(
@@ -85,9 +92,11 @@ func (c *Conveyer) RegisterMultiplexer(
 
 	out := c.getOrCreateChan(output)
 
+	c.mutex.Lock()
 	c.handlers = append(c.handlers, func(ctx context.Context) error {
 		return function(ctx, ins, out)
 	})
+	c.mutex.Unlock()
 }
 
 func (c *Conveyer) Run(ctx context.Context) error {
@@ -100,7 +109,12 @@ func (c *Conveyer) Run(ctx context.Context) error {
 		errResult error
 	)
 
-	for _, hand := range c.handlers {
+	c.mutex.RLock()
+	handlers := make([]handler, len(c.handlers))
+	copy(handlers, c.handlers)
+	c.mutex.RUnlock()
+
+	for _, hand := range handlers {
 		waitGroup.Add(1)
 
 		errorCheck := func(h handler) {
@@ -130,9 +144,9 @@ func (c *Conveyer) Run(ctx context.Context) error {
 
 func (c *Conveyer) Send(input string, data string) error {
 	c.mutex.RLock()
+	defer c.mutex.RUnlock()
 
 	channel, open := c.channels[input]
-	c.mutex.RUnlock()
 
 	if !open {
 		return errChanNotFound
