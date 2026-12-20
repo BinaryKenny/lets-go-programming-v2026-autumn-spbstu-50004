@@ -6,10 +6,7 @@ import (
 	"sync"
 )
 
-var (
-	errChanNotFound = errors.New("chan not found")
-	errStop         = errors.New("stopped chan")
-)
+var errChanNotFound = errors.New("chan not found")
 
 const undefined = "undefined"
 
