@@ -102,8 +102,10 @@ func TestGetAddresses(t *testing.T) {
 		} else {
 			require.NoError(t, err)
 
-			expected := []net.HardwareAddr{}
-			expected = append(expected, addrs...)
+			expected := make([]net.HardwareAddr, 0, len(test.interfaces))
+			for _, iface := range mockInterfaces {
+				expected = append(expected, iface.HardwareAddr)
+			}
 
 			require.Equal(t, expected, addrs)
 		}
